@@ -1,0 +1,7 @@
+---
+alwaysApply: true
+---
+
+The purpose of this project is to create a CLI too using DOMO Product APIS, all documented in the domo product APIs postman collection located in the root of this project. 
+
+it is intended to be used primarly by Agents, not humans.
