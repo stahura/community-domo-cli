@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "community-domo-cli"
-version = "0.1.0"
+version = "0.1.1"
 description = "Unofficial CLI for Domo Product APIs"
 readme = "README.md"
 requires-python = ">=3.10"
