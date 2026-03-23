@@ -29,19 +29,37 @@ python3 -m community_domo_cli --help
 
 ## Auth modes
 
+## Default workflow (important)
+
+For end users, assume auth should be configured once via environment variables, then commands should run without auth flags.
+
+Use this setup first:
+
+```bash
+export DOMO_INSTANCE=modocorp
+export DOMO_DEVELOPER_TOKEN=YOUR_TOKEN
+export DOMO_AUTH_MODE=token
+```
+
+After that, run commands like:
+
+```bash
+community-domo-cli datasets list
+community-domo-cli datasets schema DATASET_ID
+```
+
+Only use `--instance` / `--token` flags when debugging or when the user explicitly asks for inline auth.
+
 ### Token mode (default)
 
-- `--instance` + `--token`
-- or env vars:
-  - `DOMO_INSTANCE`
-  - `DOMO_DEVELOPER_TOKEN`
-  - `DOMO_AUTH_MODE=token`
-  - `DOMO_PROFILE` (optional)
+- Preferred: env vars (`DOMO_INSTANCE`, `DOMO_DEVELOPER_TOKEN`, `DOMO_AUTH_MODE=token`)
+- Optional: `DOMO_PROFILE`
+- Fallback/debug only: `--instance` + `--token`
 
 Example:
 
 ```bash
-community-domo-cli --instance modocorp --token YOUR_TOKEN datasets list
+community-domo-cli datasets list
 ```
 
 ### Ryuu session mode (WIP)
@@ -56,7 +74,9 @@ domo login -i modocorp.domo.com
 Then:
 
 ```bash
-community-domo-cli --auth-mode ryuu-session --instance modocorp datasets list
+export DOMO_INSTANCE=modocorp
+export DOMO_AUTH_MODE=ryuu-session
+community-domo-cli datasets list
 ```
 
 Notes:
@@ -110,7 +130,7 @@ Notes:
    - `python3 -m community_domo_cli ...` is mainly for local contributor testing
    - Do not run `python3 community_domo_cli ...`
 2. Confirm auth inputs:
-   - token mode needs valid token
+   - token mode: `DOMO_INSTANCE`, `DOMO_DEVELOPER_TOKEN`, `DOMO_AUTH_MODE=token`
    - ryuu-session needs successful `domo login`
 3. Confirm identifier type:
    - dataset UUID for datasets commands

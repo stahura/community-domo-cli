@@ -58,7 +58,7 @@ class DomoClient:
         if not self.refresh_token:
             raise DomoApiError("ryuu-session auth requires a refresh token from `domo login`.")
         token_response = client.post(
-            f"{self.base_url}/api/oauth2/token",
+            f"{self.base_url}/oauth2/token",
             data={
                 "client_id": self.oauth_client_id,
                 "grant_type": "refresh_token",
@@ -68,17 +68,33 @@ class DomoClient:
         )
         if token_response.status_code >= 400:
             self._raise_api_error(token_response)
-        access_token = token_response.json().get("access_token")
+        try:
+            token_payload = token_response.json()
+        except ValueError as err:
+            preview = token_response.text[:300]
+            raise DomoApiError(
+                f"Unable to parse oauth2/token response as JSON (status {token_response.status_code}). "
+                f"Body preview: {preview!r}"
+            ) from err
+        access_token = token_payload.get("access_token")
         if not access_token:
             raise DomoApiError("Unable to obtain access token from refresh token response.")
 
         sid_response = client.get(
-            f"{self.base_url}/api/oauth2/sid",
+            f"{self.base_url}/oauth2/sid",
             headers={"Authorization": f"Bearer {access_token}"},
         )
         if sid_response.status_code >= 400:
             self._raise_api_error(sid_response)
-        sid = sid_response.json().get("sid")
+        try:
+            sid_payload = sid_response.json()
+        except ValueError as err:
+            preview = sid_response.text[:300]
+            raise DomoApiError(
+                f"Unable to parse oauth2/sid response as JSON (status {sid_response.status_code}). "
+                f"Body preview: {preview!r}"
+            ) from err
+        sid = sid_payload.get("sid")
         if not sid:
             raise DomoApiError("Unable to obtain session SID from oauth response.")
         return str(sid)
