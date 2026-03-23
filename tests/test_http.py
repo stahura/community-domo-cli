@@ -16,7 +16,7 @@ def _response(status_code: int, json_payload: dict | None = None) -> httpx.Respo
 
 
 def test_request_returns_json():
-    client = DomoClient(instance="https://acme.domo.com", developer_token="token")
+    client = DomoClient(instance="https://acme.domo.com", auth_mode="token", developer_token="token")
     with patch("httpx.Client.request", return_value=_response(200, {"ok": True})) as mocked:
         result = client.request("GET", "/test")
         assert result["ok"] is True
@@ -25,8 +25,45 @@ def test_request_returns_json():
 
 
 def test_request_raises_api_error_on_failure():
-    client = DomoClient(instance="https://acme.domo.com", developer_token="token")
+    client = DomoClient(instance="https://acme.domo.com", auth_mode="token", developer_token="token")
     with patch("httpx.Client.request", return_value=_response(404, {"message": "missing"})):
         with pytest.raises(DomoApiError) as exc:
             client.request("GET", "/missing")
     assert exc.value.status_code == 404
+
+
+def test_ryuu_session_exchanges_refresh_token_for_sid():
+    client = DomoClient(instance="https://acme.domo.com", auth_mode="ryuu-session", refresh_token="rtok")
+    oauth_resp = httpx.Response(
+        200,
+        request=httpx.Request("POST", "https://acme.domo.com/api/oauth2/token"),
+        json={"access_token": "atok"},
+    )
+    sid_resp = httpx.Response(
+        200,
+        request=httpx.Request("GET", "https://acme.domo.com/api/oauth2/sid"),
+        json={"sid": "sid-123"},
+    )
+    api_resp = httpx.Response(200, request=httpx.Request("GET", "https://acme.domo.com/test"), json={"ok": True})
+
+    with patch("httpx.Client.post", return_value=oauth_resp) as mock_post, patch(
+        "httpx.Client.get", return_value=sid_resp
+    ) as mock_get, patch("httpx.Client.request", return_value=api_resp) as mock_request:
+        result = client.request("GET", "/test")
+        assert result["ok"] is True
+        _, kwargs = mock_request.call_args
+        assert kwargs["headers"]["X-Domo-Authentication"] == "sid-123"
+        assert mock_post.called
+        assert mock_get.called
+
+
+def test_ryuu_session_devtoken_uses_developer_header():
+    client = DomoClient(
+        instance="https://acme.domo.com",
+        auth_mode="ryuu-session",
+        developer_token="dev-token-from-ryuu",
+    )
+    with patch("httpx.Client.request", return_value=_response(200, {"ok": True})) as mocked:
+        client.request("GET", "/test")
+        _, kwargs = mocked.call_args
+        assert kwargs["headers"]["X-DOMO-Developer-Token"] == "dev-token-from-ryuu"

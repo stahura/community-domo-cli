@@ -20,14 +20,7 @@ This project is not owned, endorsed, or supported by Domo.
 
 ## Why this exists
 
-`community-domo-cli` gives you a scriptable command line for common Product API workflows:
-
-- create and update users
-- inspect and mutate PDP policies (without delete operations)
-- create/query/manage datasets and streams
-- run and inspect dataflows
-- run and inspect workflows
-- work with AppDB, FileSets, Pages, App Studio, and Cards
+`community-domo-cli` is currently locked to a small endpoint surface so agents have predictable behavior.
 
 ## Safety policy
 
@@ -40,105 +33,178 @@ Mutating commands still require confirmation unless you pass `--yes`.
 
 ## Install
 
+PyPI install is not ready yet.
+
+### Option A: local source (recommended while iterating)
+
 ```bash
-pip install community-domo-cli
+git clone https://github.com/stahura/community-domo-cli.git
+cd community-domo-cli
+python3 -m pip install -e .
 ```
 
-Or for isolated installs:
+Run with:
 
 ```bash
-pipx install community-domo-cli
+python3 -m community_domo_cli --help
+```
+
+### Option B: pipx from GitHub
+
+```bash
+pipx install "git+https://github.com/stahura/community-domo-cli.git"
+```
+
+Run with:
+
+```bash
+community-domo-cli --help
 ```
 
 ## Auth setup
 
-Auth uses Product API developer token and instance:
+Two auth modes are supported.
+
+### 1) Token mode (`token`, default)
 
 - header: `X-DOMO-Developer-Token`
-- base URL: `https://<instance>.domo.com`
+- API base used internally: `https://<instance>.domo.com/api`
 
-You can pass credentials directly on each command, use env vars, or save local profiles:
+Use env vars:
 
 ```bash
-community-domo-cli config set-profile \
+export DOMO_INSTANCE=modocorp
+export DOMO_DEVELOPER_TOKEN=YOUR_TOKEN
+export DOMO_AUTH_MODE=token
+python3 -m community_domo_cli datasets list
+```
+
+Or save profile:
+
+```bash
+python3 -m community_domo_cli config set-profile \
   --name default \
-  --instance your-instance \
-  --token your-developer-token \
+  --instance modocorp \
+  --auth-mode token \
+  --token YOUR_TOKEN \
   --make-default
 ```
 
-Environment variables:
+### 2) Ryuu session mode (`ryuu-session`)
 
-- `DOMO_INSTANCE`
-- `DOMO_DEVELOPER_TOKEN`
+Install Domo CLI (`ryuu`) first:
+
+```bash
+npm install -g ryuu
+```
+
+Authenticate with Domo CLI first:
+
+```bash
+domo login -i modocorp.domo.com
+```
+
+Then run:
+
+```bash
+python3 -m community_domo_cli --auth-mode ryuu-session --instance modocorp datasets list
+```
+
+Or save profile:
+
+```bash
+python3 -m community_domo_cli config set-profile \
+  --name ryuu \
+  --instance modocorp \
+  --auth-mode ryuu-session \
+  --make-default
+```
+
+### Supported auth env vars
+
+- `DOMO_INSTANCE` (`modocorp`, `modocorp.domo.com`, or full URL all work)
+- `DOMO_DEVELOPER_TOKEN` (token mode)
+- `DOMO_AUTH_MODE` (`token` or `ryuu-session`)
 - `DOMO_PROFILE`
 
 ## Examples
 
-List users:
+List datasets:
 
 ```bash
-community-domo-cli users list
+python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN datasets list --limit 25 --offset 0
 ```
 
-Create user:
+Get dataset schema:
 
 ```bash
-community-domo-cli users create --body-file payloads/user-create.json
+python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN datasets schema DATASET_ID
 ```
 
-Get PDP status:
+Query dataset with SQL:
 
 ```bash
-community-domo-cli pdp status 12345678
+python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN datasets sql DATASET_ID --body '{"sql":"SELECT * FROM main LIMIT 1"}'
 ```
 
-Create row PDP policy:
+List AppDB collections:
 
 ```bash
-community-domo-cli pdp row-create 12345678 --body-file payloads/pdp-row-create.json
+python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN appdb collections
 ```
 
-Create stream + dataset:
+Get Code Engine package:
 
 ```bash
-community-domo-cli datasets create-stream --body-file payloads/stream-create.json
+python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN code-engine get-package PACKAGE_ID
 ```
 
-Run dataflow:
+Get workflow:
 
 ```bash
-community-domo-cli dataflows run 9 --body-file payloads/dataflow-run.json
+python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN workflows get WORKFLOW_ID
 ```
 
-Run workflow trigger:
+Download fileset file:
 
 ```bash
-community-domo-cli workflows run 2f3c... --body-file payloads/workflow-run.json
+python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN filesets download FILESET_ID FILE_ID --output ./download.bin
 ```
 
-Dry-run any mutating request:
+Dry-run mutating request:
 
 ```bash
-community-domo-cli --dry-run workflows create --body-file payloads/workflow-create.json
+python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN --dry-run appdb document-create COLLECTION_ID --body '{"content":{"k":"v"}}'
 ```
 
 ## Output formats
 
 Global option: `--output json|table|yaml`
 
-## Command groups
+## Available command groups and endpoints
 
-- `users`
-- `datasets`
-- `dataflows`
-- `workflows`
-- `pdp`
-- `appdb`
-- `filesets`
-- `pages`
-- `app-studio`
-- `cards`
-- `raw` (escape hatch)
+### `datasets`
+- `datasets list` -> `GET /data/v3/datasources`
+- `datasets schema` -> `GET /query/v1/datasources/{id}/schema/indexed`
+- `datasets sql` -> `POST /query/v1/execute/{id}`
+
+### `appdb`
+- `appdb collections` -> `GET /datastores/v1/collections`
+- `appdb collection-get` -> `GET /datastores/v1/collections/{id}`
+- `appdb document-create` -> `POST /datastores/v1/collections/{collectionId}/documents`
+
+### `code-engine`
+- `code-engine get-package` -> `GET /codeengine/v2/packages/{id}?parts=functions`
+- `code-engine create-package` -> `POST /codeengine/v2/packages`
+- `code-engine update-version` -> `PUT /codeengine/v2/packages/{id}/versions/{version}`
+
+### `workflows`
+- `workflows get` -> `GET /workflow/v1/models/{id}?parts=users`
+
+### `filesets`
+- `filesets get` -> `GET /files/v1/filesets/{id}`
+- `filesets file-get` -> `GET /files/v1/filesets/{filesetId}/files/{fileId}`
+- `filesets upload` -> `POST /files/v1/filesets/{id}/files`
+- `filesets download` -> `GET /files/v1/filesets/{filesetId}/files/{fileId}/download`
 
 See full docs in `docs/`.
