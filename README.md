@@ -35,7 +35,19 @@ Mutating commands still require confirmation unless you pass `--yes`.
 
 PyPI install is not ready yet.
 
-### Option A: local source (recommended while iterating)
+### Option A (recommended): pipx from GitHub
+
+```bash
+pipx install "git+https://github.com/stahura/community-domo-cli.git"
+```
+
+Run with:
+
+```bash
+community-domo-cli --help
+```
+
+### Option B (contributors/testing changes): local source
 
 ```bash
 git clone https://github.com/stahura/community-domo-cli.git
@@ -46,19 +58,11 @@ python3 -m pip install -e .
 Run with:
 
 ```bash
-python3 -m community_domo_cli --help
-```
-
-### Option B: pipx from GitHub
-
-```bash
-pipx install "git+https://github.com/stahura/community-domo-cli.git"
-```
-
-Run with:
-
-```bash
+# recommended in editable mode
 community-domo-cli --help
+
+# alternate module form (contributors only)
+python3 -m community_domo_cli --help
 ```
 
 ## Auth setup
@@ -76,7 +80,7 @@ Use env vars:
 export DOMO_INSTANCE=modocorp
 export DOMO_DEVELOPER_TOKEN=YOUR_TOKEN
 export DOMO_AUTH_MODE=token
-python3 -m community_domo_cli datasets list
+community-domo-cli datasets list
 ```
 
 Or save profile:
@@ -90,7 +94,7 @@ python3 -m community_domo_cli config set-profile \
   --make-default
 ```
 
-### 2) Ryuu session mode (`ryuu-session`)
+### 2) Ryuu session mode (`ryuu-session`) - Work in progress
 
 Install Domo CLI (`ryuu`) first:
 
@@ -107,7 +111,7 @@ domo login -i modocorp.domo.com
 Then run:
 
 ```bash
-python3 -m community_domo_cli --auth-mode ryuu-session --instance modocorp datasets list
+community-domo-cli --auth-mode ryuu-session --instance modocorp datasets list
 ```
 
 Or save profile:
@@ -132,49 +136,49 @@ python3 -m community_domo_cli config set-profile \
 List datasets:
 
 ```bash
-python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN datasets list --limit 25 --offset 0
+community-domo-cli --instance modocorp --token YOUR_TOKEN datasets list --limit 25 --offset 0
 ```
 
 Get dataset schema:
 
 ```bash
-python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN datasets schema DATASET_ID
+community-domo-cli --instance modocorp --token YOUR_TOKEN datasets schema DATASET_ID
 ```
 
 Query dataset with SQL:
 
 ```bash
-python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN datasets sql DATASET_ID --body '{"sql":"SELECT * FROM main LIMIT 1"}'
+community-domo-cli --instance modocorp --token YOUR_TOKEN datasets sql DATASET_ID --body '{"sql":"SELECT * FROM main LIMIT 1"}'
 ```
 
 List AppDB collections:
 
 ```bash
-python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN appdb collections
+community-domo-cli --instance modocorp --token YOUR_TOKEN appdb collections
 ```
 
 Get Code Engine package:
 
 ```bash
-python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN code-engine get-package PACKAGE_ID
+community-domo-cli --instance modocorp --token YOUR_TOKEN code-engine get-package PACKAGE_ID
 ```
 
 Get workflow:
 
 ```bash
-python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN workflows get WORKFLOW_ID
+community-domo-cli --instance modocorp --token YOUR_TOKEN workflows get WORKFLOW_ID
 ```
 
 Download fileset file:
 
 ```bash
-python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN filesets download FILESET_ID FILE_ID --output ./download.bin
+community-domo-cli --instance modocorp --token YOUR_TOKEN filesets download FILESET_ID FILE_ID --output ./download.bin
 ```
 
 Dry-run mutating request:
 
 ```bash
-python3 -m community_domo_cli --instance modocorp --token YOUR_TOKEN --dry-run appdb document-create COLLECTION_ID --body '{"content":{"k":"v"}}'
+community-domo-cli --instance modocorp --token YOUR_TOKEN --dry-run appdb document-create COLLECTION_ID --body '{"content":{"k":"v"}}'
 ```
 
 ## Output formats
