@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -84,7 +83,7 @@ def set_profile(
     instance: str,
     developer_token: str | None = None,
     *,
-    auth_mode: str = "token",
+    auth_mode: str = "ryuu-session",
     make_default: bool = False,
 ) -> None:
     if auth_mode not in {"token", "ryuu-session"}:
@@ -113,22 +112,17 @@ def resolve_config(
     developer_token: str | None,
     auth_mode: str | None = None,
 ) -> ResolvedConfig:
-    env_profile = os.getenv("DOMO_PROFILE")
-    env_instance = os.getenv("DOMO_INSTANCE")
-    env_token = os.getenv("DOMO_DEVELOPER_TOKEN")
-    env_auth_mode = os.getenv("DOMO_AUTH_MODE")
-
     cfg = load_config()
-    resolved_profile = profile or env_profile or cfg.get("default_profile") or "default"
+    resolved_profile = profile or cfg.get("default_profile") or "default"
     profile_data = cfg.get("profiles", {}).get(resolved_profile, {})
-    resolved_auth_mode = (auth_mode or env_auth_mode or profile_data.get("auth_mode") or "token").strip()
+    resolved_auth_mode = (auth_mode or profile_data.get("auth_mode") or "ryuu-session").strip()
 
-    resolved_instance = _normalize_instance(instance or env_instance or profile_data.get("instance", ""))
-    resolved_token = (developer_token or env_token or profile_data.get("developer_token", "")).strip()
+    resolved_instance = _normalize_instance(instance or profile_data.get("instance", ""))
+    resolved_token = (developer_token or profile_data.get("developer_token", "")).strip()
 
     if not resolved_instance:
         raise ValueError(
-            "Missing instance. Set --instance, DOMO_INSTANCE, or run `community-domo-cli config set-profile`."
+            "Missing instance. Set --instance or run `community-domo-cli config set-profile`."
         )
     if resolved_auth_mode not in {"token", "ryuu-session"}:
         raise ValueError("Invalid auth mode. Use token or ryuu-session.")
@@ -136,7 +130,7 @@ def resolve_config(
     if resolved_auth_mode == "token":
         if not resolved_token:
             raise ValueError(
-                "Missing developer token. Set --token, DOMO_DEVELOPER_TOKEN, or run `community-domo-cli config set-profile`."
+                "Missing developer token. Set --token or run `community-domo-cli config set-profile`."
             )
         return ResolvedConfig(
             profile=resolved_profile,

@@ -4,7 +4,7 @@ Global options:
 
 - `--instance`
 - `--token`
-- `--auth-mode token|ryuu-session`
+- `--auth-mode ryuu-session|token` (default: `ryuu-session`)
 - `--profile`
 - `--output json|table|yaml`
 - `--dry-run`

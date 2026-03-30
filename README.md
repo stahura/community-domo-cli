@@ -67,34 +67,9 @@ python3 -m community_domo_cli --help
 
 ## Auth setup
 
-Two auth modes are supported.
+`ryuu-session` is the default and recommended auth mode.
 
-### 1) Token mode (`token`, default)
-
-- header: `X-DOMO-Developer-Token`
-- API base used internally: `https://<instance>.domo.com/api`
-
-Use env vars:
-
-```bash
-export DOMO_INSTANCE=modocorp
-export DOMO_DEVELOPER_TOKEN=YOUR_TOKEN
-export DOMO_AUTH_MODE=token
-community-domo-cli datasets list
-```
-
-Or save profile:
-
-```bash
-python3 -m community_domo_cli config set-profile \
-  --name default \
-  --instance modocorp \
-  --auth-mode token \
-  --token YOUR_TOKEN \
-  --make-default
-```
-
-### 2) Ryuu session mode (`ryuu-session`) - Work in progress
+### 1) Ryuu session mode (`ryuu-session`, default)
 
 Install Domo CLI (`ryuu`) first:
 
@@ -111,10 +86,14 @@ domo login -i modocorp.domo.com
 Then run:
 
 ```bash
-community-domo-cli --auth-mode ryuu-session --instance modocorp datasets list
+community-domo-cli --instance modocorp datasets list
 ```
 
-Or save profile:
+Or save profile (recommended for non-technical users):
+
+- A "profile" saves your default settings locally so you do not keep typing `--instance`.
+- Think of it as "remember my setup on this machine."
+- It is stored at `~/.community-domo-cli/config.json`.
 
 ```bash
 python3 -m community_domo_cli config set-profile \
@@ -124,61 +103,72 @@ python3 -m community_domo_cli config set-profile \
   --make-default
 ```
 
-### Supported auth env vars
+After saving a default profile, commands are shorter:
 
-- `DOMO_INSTANCE` (`modocorp`, `modocorp.domo.com`, or full URL all work)
-- `DOMO_DEVELOPER_TOKEN` (token mode)
-- `DOMO_AUTH_MODE` (`token` or `ryuu-session`)
-- `DOMO_PROFILE`
+```bash
+community-domo-cli datasets list
+community-domo-cli datasets schema DATASET_ID
+```
+
+If you do not want saved settings, skip profile setup and keep using `--instance` on each command.
+
+### 2) Token mode (`token`) - fallback only
+
+Token mode exists as fallback, but session mode is preferred.
+API key mode will be revisited and improved later.
+
+```bash
+community-domo-cli --auth-mode token --instance modocorp --token YOUR_TOKEN datasets list
+```
 
 ## Examples
 
 List datasets:
 
 ```bash
-community-domo-cli --instance modocorp --token YOUR_TOKEN datasets list --limit 25 --offset 0
+community-domo-cli --instance modocorp datasets list --limit 25 --offset 0
 ```
 
 Get dataset schema:
 
 ```bash
-community-domo-cli --instance modocorp --token YOUR_TOKEN datasets schema DATASET_ID
+community-domo-cli --instance modocorp datasets schema DATASET_ID
 ```
 
 Query dataset with SQL:
 
 ```bash
-community-domo-cli --instance modocorp --token YOUR_TOKEN datasets sql DATASET_ID --body '{"sql":"SELECT * FROM main LIMIT 1"}'
+community-domo-cli --instance modocorp datasets sql DATASET_ID --body '{"sql":"SELECT * FROM main LIMIT 1"}'
 ```
 
 List AppDB collections:
 
 ```bash
-community-domo-cli --instance modocorp --token YOUR_TOKEN appdb collections
+community-domo-cli --instance modocorp appdb collections
 ```
 
 Get Code Engine package:
 
 ```bash
-community-domo-cli --instance modocorp --token YOUR_TOKEN code-engine get-package PACKAGE_ID
+community-domo-cli --instance modocorp code-engine get-package PACKAGE_ID
 ```
 
 Get workflow:
 
 ```bash
-community-domo-cli --instance modocorp --token YOUR_TOKEN workflows get WORKFLOW_ID
+community-domo-cli --instance modocorp workflows get WORKFLOW_ID
 ```
 
 Download fileset file:
 
 ```bash
-community-domo-cli --instance modocorp --token YOUR_TOKEN filesets download FILESET_ID FILE_ID --output ./download.bin
+community-domo-cli --instance modocorp filesets download FILESET_ID FILE_ID --output ./download.bin
 ```
 
 Dry-run mutating request:
 
 ```bash
-community-domo-cli --instance modocorp --token YOUR_TOKEN --dry-run appdb document-create COLLECTION_ID --body '{"content":{"k":"v"}}'
+community-domo-cli --instance modocorp --dry-run appdb document-create COLLECTION_ID --body '{"content":{"k":"v"}}'
 ```
 
 ## Output formats

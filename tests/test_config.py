@@ -21,18 +21,16 @@ def test_resolve_config_prefers_flags(tmp_path, monkeypatch):
     assert resolved.developer_token == "flag-token"
 
 
-def test_resolve_config_uses_env_then_profile(tmp_path, monkeypatch):
+def test_resolve_config_uses_profile_when_no_flags(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "CONFIG_DIR", tmp_path)
     monkeypatch.setattr(config, "CONFIG_FILE", tmp_path / "config.json")
     monkeypatch.setattr(config, "RYUU_LOGIN_DIR", tmp_path / "ryuu")
     config.ensure_config_file()
     config.set_profile("default", "profile-instance", "profile-token", auth_mode="token", make_default=True)
 
-    monkeypatch.setenv("DOMO_INSTANCE", "env-instance")
-    monkeypatch.setenv("DOMO_DEVELOPER_TOKEN", "env-token")
     resolved = config.resolve_config(profile=None, instance=None, developer_token=None)
-    assert resolved.instance == "https://env-instance.domo.com"
-    assert resolved.developer_token == "env-token"
+    assert resolved.instance == "https://profile-instance.domo.com"
+    assert resolved.developer_token == "profile-token"
 
 
 def test_set_profile_persists(tmp_path, monkeypatch):

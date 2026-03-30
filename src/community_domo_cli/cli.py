@@ -32,8 +32,8 @@ app.add_typer(workflows.app, name="workflows")
 def main(
     ctx: typer.Context,
     instance: str | None = typer.Option(None, help="Domo instance host or URL."),
-    token: str | None = typer.Option(None, help="Domo developer token."),
-    auth_mode: str | None = typer.Option(None, help="Auth mode: token or ryuu-session."),
+    token: str | None = typer.Option(None, help="Domo developer token (fallback mode)."),
+    auth_mode: str | None = typer.Option(None, help="Auth mode: ryuu-session (default) or token."),
     profile: str | None = typer.Option(None, help="Profile name from local config."),
     output: str = typer.Option("json", help="Output format: json, table, yaml."),
     dry_run: bool = typer.Option(False, help="Print request payloads without sending API calls."),
@@ -66,7 +66,7 @@ def set_profile_command(
     name: str = typer.Option("default", help="Profile name."),
     instance: str = typer.Option(..., help="Instance host, e.g. myco or myco.domo.com"),
     token: str | None = typer.Option(None, help="Developer token (required for token auth mode)"),
-    auth_mode: str = typer.Option("token", help="Auth mode for this profile: token or ryuu-session"),
+    auth_mode: str = typer.Option("ryuu-session", help="Auth mode for this profile: ryuu-session or token"),
     make_default: bool = typer.Option(False, help="Set this profile as default"),
 ) -> None:
     set_profile(
