@@ -24,6 +24,7 @@ Global options:
 
 - `appdb collections`
 - `appdb collection-get <collection_id>`
+- `appdb collection-create --body/--body-file`
 - `appdb document-create <collection_id> --body/--body-file`
 
 ## filesets
