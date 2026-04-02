@@ -118,3 +118,56 @@ def test_code_engine_help_has_expected_commands():
     assert "get-package" in output
     assert "create-package" in output
     assert "update-version" in output
+
+
+def test_appdb_help_has_collection_create():
+    result = runner.invoke(
+        app, ["--instance", "acme", "--auth-mode", "token", "--token", "tok", "appdb", "--help"]
+    )
+    assert result.exit_code == 0
+    output = result.stdout.lower()
+    assert "collections" in output
+    assert "collection-get" in output
+    assert "collection-create" in output
+    assert "document-create" in output
+
+
+def test_appdb_collection_create_requires_body():
+    result = runner.invoke(
+        app, ["--instance", "acme", "--auth-mode", "token", "--token", "tok", "appdb", "collection-create"]
+    )
+    assert result.exit_code != 0
+    combined = f"{result.stdout}\n{getattr(result, 'stderr', '')}".lower()
+    assert "collection-create requires --body or --body-file" in combined
+
+
+def test_appdb_collection_create_dry_run():
+    body = {
+        "datastoreName": "Test Store",
+        "collection": {
+            "name": "Tasks",
+            "schema": {"columns": [{"name": "title", "type": "STRING"}]},
+            "syncEnabled": True,
+        },
+    }
+    result = runner.invoke(
+        app,
+        [
+            "--instance",
+            "acme",
+            "--auth-mode",
+            "token",
+            "--token",
+            "tok",
+            "--dry-run",
+            "appdb",
+            "collection-create",
+            "--body",
+            json.dumps(body),
+        ],
+    )
+    assert result.exit_code == 0
+    output = result.stdout.lower()
+    assert '"dry_run": true' in output
+    assert "/datastores/v1" in output
+    assert "/datastores/v1/{datastoreid}/collections" in output

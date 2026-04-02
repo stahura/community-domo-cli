@@ -147,6 +147,12 @@ List AppDB collections:
 community-domo-cli --instance modocorp appdb collections
 ```
 
+Create AppDB collection (creates datastore + collection):
+
+```bash
+community-domo-cli --instance modocorp appdb collection-create --body '{"datastoreName":"My AppDB","collection":{"name":"Tasks","schema":{"columns":[{"name":"title","type":"STRING"}]},"syncEnabled":true}}'
+```
+
 Get Code Engine package:
 
 ```bash
@@ -185,6 +191,7 @@ Global option: `--output json|table|yaml`
 ### `appdb`
 - `appdb collections` -> `GET /datastores/v1/collections`
 - `appdb collection-get` -> `GET /datastores/v1/collections/{id}`
+- `appdb collection-create` -> `POST /datastores/v1` then `POST /datastores/v1/{datastoreId}/collections`
 - `appdb document-create` -> `POST /datastores/v1/collections/{collectionId}/documents`
 
 ### `code-engine`
