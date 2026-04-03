@@ -78,6 +78,21 @@ def update_card(
     )
 
 
+@app.command("definition")
+def get_definition(
+    ctx: typer.Context,
+    card_id: str = typer.Argument(...),
+) -> None:
+    """Read the full card definition (subscriptions, formulas, charts, controls, etc.)."""
+    state: AppState = ctx.obj
+    execute_request(
+        state,
+        "PUT",
+        "/content/v3/cards/kpi/definition",
+        json_body={"dynamicText": True, "variables": True, "urn": card_id},
+    )
+
+
 @app.command("share")
 def share_card(
     ctx: typer.Context,
