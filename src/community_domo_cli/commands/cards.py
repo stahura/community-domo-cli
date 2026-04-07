@@ -83,7 +83,7 @@ def get_definition(
     ctx: typer.Context,
     card_id: str = typer.Argument(...),
 ) -> None:
-    """Read the full card definition (subscriptions, formulas, charts, etc.)."""
+    """Read the full card definition (subscriptions, formulas, charts, controls, etc.)."""
     state: AppState = ctx.obj
     execute_request(
         state,
