@@ -81,10 +81,15 @@ community-domo-cli datasets list
 
 ### filesets
 
+- `filesets search [--name --limit --offset]`
 - `filesets get <fileset_id>`
+- `filesets create --name <name> [--description]`
+- `filesets files-search <fileset_id> [--directory-path --immediate-children --limit --next-token --name]`
 - `filesets file-get <fileset_id> <file_id>`
-- `filesets upload <fileset_id> --body/--body-file`
+- `filesets file-get-by-path <fileset_id> --path <path>`
 - `filesets download <fileset_id> <file_id> --output <path>`
+- `filesets upload <fileset_id> --file-path <path> [--directory-path]`
+- `filesets query <fileset_id> --query <text> [--directory-path --top-k]`
 
 ## Troubleshooting checklist
 
