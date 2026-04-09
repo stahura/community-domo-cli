@@ -17,7 +17,7 @@ class DomoApiError(RuntimeError):
 @dataclass
 class DomoClient:
     instance: str
-    auth_mode: str = "token"
+    auth_mode: str = "ryuu-session"
     developer_token: str | None = None
     refresh_token: str | None = None
     oauth_client_id: str = "domo:internal:devstudio"
@@ -33,26 +33,19 @@ class DomoClient:
         return f"{base}/api"
 
     def _headers(self, client: httpx.Client) -> dict[str, str]:
-        if self.auth_mode == "token":
-            if not self.developer_token:
-                raise DomoApiError("Token auth mode selected, but no developer token is configured.")
+        if self.auth_mode != "ryuu-session":
+            raise DomoApiError("Unsupported auth mode. Only ryuu-session is supported.")
+        if self.developer_token:
             return {
                 "X-DOMO-Developer-Token": self.developer_token,
                 "Accept": "application/json",
             }
-        if self.auth_mode == "ryuu-session":
-            if self.developer_token:
-                return {
-                    "X-DOMO-Developer-Token": self.developer_token,
-                    "Accept": "application/json",
-                }
-            sid = self._sid_cache or self._get_sid(client)
-            self._sid_cache = sid
-            return {
-                "X-Domo-Authentication": sid,
-                "Accept": "application/json",
-            }
-        raise DomoApiError(f"Unsupported auth mode: {self.auth_mode}")
+        sid = self._sid_cache or self._get_sid(client)
+        self._sid_cache = sid
+        return {
+            "X-Domo-Authentication": sid,
+            "Accept": "application/json",
+        }
 
     def _get_sid(self, client: httpx.Client) -> str:
         if not self.refresh_token:

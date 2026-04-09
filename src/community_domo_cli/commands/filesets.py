@@ -6,7 +6,7 @@ import typer
 
 from community_domo_cli.output import emit
 from community_domo_cli.state import AppState
-from community_domo_cli.utils import execute_request, load_json_body
+from community_domo_cli.utils import execute_request, load_json_body, require_runtime_config
 
 
 app = typer.Typer(help="FileSets endpoints (no delete commands).")
@@ -45,6 +45,7 @@ def download_file(
             state.output_format,
         )
         return
+    require_runtime_config(state)
     saved = state.client.download(path, output)
     emit({"saved_to": str(saved)}, state.output_format)
 
@@ -56,6 +57,11 @@ def upload_file(
     body: str | None = typer.Option(None, help="Upload metadata JSON."),
     body_file: Path | None = typer.Option(None, exists=True, dir_okay=False, readable=True),
 ) -> None:
+    """Create/upload file metadata only.
+
+    TODO(review-followup-3): Add multipart binary upload support using
+    form-data fields `file` and `createFileRequest`.
+    """
     state: AppState = ctx.obj
     json_body = load_json_body(body, body_file)
     if json_body is None:

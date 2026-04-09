@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sys
+
 import typer
 from rich.console import Console
 
@@ -32,8 +34,6 @@ app.add_typer(workflows.app, name="workflows")
 def main(
     ctx: typer.Context,
     instance: str | None = typer.Option(None, help="Domo instance host or URL."),
-    token: str | None = typer.Option(None, help="Domo developer token (fallback mode)."),
-    auth_mode: str | None = typer.Option(None, help="Auth mode: ryuu-session (default) or token."),
     profile: str | None = typer.Option(None, help="Profile name from local config."),
     output: str = typer.Option("json", help="Output format: json, table, yaml."),
     dry_run: bool = typer.Option(False, help="Print request payloads without sending API calls."),
@@ -47,9 +47,41 @@ def main(
     if ctx.invoked_subcommand == "config":
         return
 
+    # Click enables resilient parsing while building help output. Skip bootstrap then.
+    if ctx.resilient_parsing:
+        return
+
+    # Let users inspect command help without requiring configured auth/session.
+    if "--help" in ctx.args or "-h" in ctx.args:
+        return
+
+    if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]:
+        return
+
+    # Dry-run emits request metadata only; skip auth/session bootstrap entirely.
+    if dry_run:
+        ctx.obj = AppState(
+            client=DomoClient(instance="https://placeholder.domo.com", auth_mode="ryuu-session"),
+            output_format=output,
+            dry_run=True,
+            assume_yes=yes,
+        )
+        return
+
     try:
-        resolved = resolve_config(profile, instance, token, auth_mode=auth_mode)
+        resolved = resolve_config(profile, instance)
     except ValueError as err:
+        # Help rendering for subcommands still enters this callback in tests/Click parsing.
+        # Preserve the error, but defer raising until command execution.
+        if ctx.invoked_subcommand:
+            ctx.obj = AppState(
+                client=DomoClient(instance="", auth_mode="ryuu-session"),
+                output_format=output,
+                dry_run=dry_run,
+                assume_yes=yes,
+                config_error=str(err),
+            )
+            return
         raise typer.BadParameter(str(err)) from err
 
     client = DomoClient(
@@ -65,19 +97,15 @@ def main(
 def set_profile_command(
     name: str = typer.Option("default", help="Profile name."),
     instance: str = typer.Option(..., help="Instance host, e.g. myco or myco.domo.com"),
-    token: str | None = typer.Option(None, help="Developer token (required for token auth mode)"),
-    auth_mode: str = typer.Option("ryuu-session", help="Auth mode for this profile: ryuu-session or token"),
     make_default: bool = typer.Option(False, help="Set this profile as default"),
 ) -> None:
     set_profile(
         name=name,
         instance=instance,
-        developer_token=token,
-        auth_mode=auth_mode,
         make_default=make_default,
     )
     emit(
-        {"saved_profile": name, "default": make_default, "auth_mode": auth_mode, "config_file": str(CONFIG_FILE)},
+        {"saved_profile": name, "default": make_default, "auth_mode": "ryuu-session", "config_file": str(CONFIG_FILE)},
         "json",
     )
 

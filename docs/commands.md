@@ -3,8 +3,6 @@
 Global options:
 
 - `--instance`
-- `--token`
-- `--auth-mode ryuu-session|token` (default: `ryuu-session`)
 - `--profile`
 - `--output json|table|yaml`
 - `--dry-run`
@@ -24,6 +22,7 @@ Global options:
 
 - `appdb collections`
 - `appdb collection-get <collection_id>`
+- `appdb collection-create --body/--body-file`
 - `appdb document-create <collection_id> --body/--body-file`
 
 ## filesets
@@ -31,7 +30,7 @@ Global options:
 - `filesets get <fileset_id>`
 - `filesets file-get <fileset_id> <file_id>`
 - `filesets download <fileset_id> <file_id> --output <path>`
-- `filesets upload <fileset_id> --body/--body-file`
+- `filesets upload <fileset_id> --body/--body-file` (metadata only in current implementation)
 
 ## code-engine
 

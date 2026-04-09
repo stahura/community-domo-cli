@@ -14,13 +14,26 @@ from community_domo_cli.state import AppState
 console = Console()
 
 
+def require_runtime_config(state: AppState) -> None:
+    if state.config_error:
+        raise typer.BadParameter(state.config_error)
+
+
 def load_json_body(body: str | None, body_file: Path | None) -> Any:
     if body and body_file:
         raise typer.BadParameter("Use either --body or --body-file, not both.")
     if body_file:
-        return json.loads(body_file.read_text())
+        try:
+            return json.loads(body_file.read_text())
+        except json.JSONDecodeError as err:
+            raise typer.BadParameter(f"Invalid JSON in --body-file: {body_file}") from err
+        except OSError as err:
+            raise typer.BadParameter(f"Unable to read --body-file: {body_file}") from err
     if body:
-        return json.loads(body)
+        try:
+            return json.loads(body)
+        except json.JSONDecodeError as err:
+            raise typer.BadParameter("Invalid JSON in --body.") from err
     return None
 
 
@@ -55,6 +68,7 @@ def execute_request(
             state.output_format,
         )
         return
+    require_runtime_config(state)
     if mutating:
         confirm_mutation(state, description or f"{method.upper()} {path}")
     result = state.client.request(method, path, params=params, json_body=json_body)

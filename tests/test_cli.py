@@ -5,19 +5,17 @@ import json
 from typer.testing import CliRunner
 
 from community_domo_cli.cli import app
+from community_domo_cli.config import ResolvedConfig
+from community_domo_cli.http import DomoApiError
 
 
 runner = CliRunner()
 
 
-def test_raw_dry_run_requires_no_network():
+def test_raw_dry_run_requires_no_network_or_auth():
     result = runner.invoke(
         app,
         [
-            "--instance",
-            "acme",
-            "--token",
-            "tok",
             "--dry-run",
             "datasets",
             "sql",
@@ -31,7 +29,7 @@ def test_raw_dry_run_requires_no_network():
 
 
 def test_datasets_help_includes_list_schema_sql():
-    result = runner.invoke(app, ["--instance", "acme", "--token", "tok", "datasets", "--help"])
+    result = runner.invoke(app, ["datasets", "--help"])
     assert result.exit_code == 0
     output = result.stdout.lower()
     assert "list" in output
@@ -40,7 +38,7 @@ def test_datasets_help_includes_list_schema_sql():
 
 
 def test_root_help_only_includes_locked_groups():
-    result = runner.invoke(app, ["--instance", "acme", "--token", "tok", "--help"])
+    result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
     output = result.stdout.lower()
     assert "datasets" in output
@@ -68,10 +66,6 @@ def test_config_set_profile_and_list(tmp_path, monkeypatch):
             "default",
             "--instance",
             "acme",
-            "--token",
-            "tok",
-            "--auth-mode",
-            "token",
             "--make-default",
         ],
     )
@@ -97,10 +91,6 @@ def test_raw_dry_run_with_ryuu_session_mode(tmp_path, monkeypatch):
     result = runner.invoke(
         app,
         [
-            "--auth-mode",
-            "ryuu-session",
-            "--instance",
-            "acme",
             "--dry-run",
             "workflows",
             "get",
@@ -112,9 +102,87 @@ def test_raw_dry_run_with_ryuu_session_mode(tmp_path, monkeypatch):
 
 
 def test_code_engine_help_has_expected_commands():
-    result = runner.invoke(app, ["--instance", "acme", "--token", "tok", "code-engine", "--help"])
+    result = runner.invoke(app, ["code-engine", "--help"])
     assert result.exit_code == 0
     output = result.stdout.lower()
     assert "get-package" in output
     assert "create-package" in output
     assert "update-version" in output
+
+
+def test_token_option_is_removed():
+    result = runner.invoke(app, ["--token", "abc", "--help"])
+    assert result.exit_code != 0
+    combined = f"{result.stdout}\n{getattr(result, 'stderr', '')}".lower()
+    assert "no such option" in combined
+
+
+def test_appdb_collection_create_dry_run():
+    body = {
+        "datastoreName": "Test Store",
+        "collection": {
+            "name": "Tasks",
+            "schema": {"columns": [{"name": "title", "type": "STRING"}]},
+            "syncEnabled": True,
+        },
+    }
+    result = runner.invoke(
+        app,
+        [
+            "--dry-run",
+            "appdb",
+            "collection-create",
+            "--body",
+            json.dumps(body),
+        ],
+    )
+    assert result.exit_code == 0
+    output = result.stdout.lower()
+    assert '"dry_run": true' in output
+    assert "/datastores/v1/{datastoreid}/collections" in output
+
+
+def test_appdb_collection_create_surfaces_partial_state(monkeypatch):
+    import community_domo_cli.cli as cli_module
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            self.calls = 0
+
+        def request(self, method, path, **kwargs):
+            self.calls += 1
+            if self.calls == 1:
+                return {"id": "ds-123", "name": "MyDS"}
+            raise DomoApiError("Conflict: 409", status_code=409, payload={"message": "bad collection"})
+
+    monkeypatch.setattr(
+        cli_module,
+        "resolve_config",
+        lambda profile, instance: ResolvedConfig(
+            profile="default",
+            auth_mode="ryuu-session",
+            instance="https://acme.domo.com",
+            refresh_token="r123",
+            source="test",
+        ),
+    )
+    monkeypatch.setattr(cli_module, "DomoClient", FakeClient)
+
+    result = runner.invoke(
+        app,
+        [
+            "--instance",
+            "acme",
+            "--yes",
+            "appdb",
+            "collection-create",
+            "--body",
+            json.dumps({"collection": {"name": "Tasks"}}),
+        ],
+    )
+    assert result.exit_code == 1
+    assert isinstance(result.exception, DomoApiError)
+    payload = result.exception.payload
+    assert isinstance(payload, dict)
+    assert payload["datastore"]["id"] == "ds-123"
+    assert "recovery_hint" in payload

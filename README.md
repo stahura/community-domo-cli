@@ -67,9 +67,9 @@ python3 -m community_domo_cli --help
 
 ## Auth setup
 
-`ryuu-session` is the default and recommended auth mode.
+`ryuu-session` is the only supported auth mode.
 
-### 1) Ryuu session mode (`ryuu-session`, default)
+### Ryuu session mode (`ryuu-session`)
 
 Install Domo CLI (`ryuu`) first:
 
@@ -99,7 +99,6 @@ Or save profile (recommended for non-technical users):
 python3 -m community_domo_cli config set-profile \
   --name ryuu \
   --instance modocorp \
-  --auth-mode ryuu-session \
   --make-default
 ```
 
@@ -111,15 +110,6 @@ community-domo-cli datasets schema DATASET_ID
 ```
 
 If you do not want saved settings, skip profile setup and keep using `--instance` on each command.
-
-### 2) Token mode (`token`) - fallback only
-
-Token mode exists as fallback, but session mode is preferred.
-API key mode will be revisited and improved later.
-
-```bash
-community-domo-cli --auth-mode token --instance modocorp --token YOUR_TOKEN datasets list
-```
 
 ## Examples
 
@@ -145,6 +135,12 @@ List AppDB collections:
 
 ```bash
 community-domo-cli --instance modocorp appdb collections
+```
+
+Create AppDB collection (creates datastore + collection):
+
+```bash
+community-domo-cli --instance modocorp appdb collection-create --body '{"datastoreName":"My AppDB","collection":{"name":"Tasks","schema":{"columns":[{"name":"title","type":"STRING"}]},"syncEnabled":true}}'
 ```
 
 Get Code Engine package:
@@ -185,6 +181,7 @@ Global option: `--output json|table|yaml`
 ### `appdb`
 - `appdb collections` -> `GET /datastores/v1/collections`
 - `appdb collection-get` -> `GET /datastores/v1/collections/{id}`
+- `appdb collection-create` -> `POST /datastores/v1` then `POST /datastores/v1/{datastoreId}/collections`
 - `appdb document-create` -> `POST /datastores/v1/collections/{collectionId}/documents`
 
 ### `code-engine`
@@ -202,3 +199,13 @@ Global option: `--output json|table|yaml`
 - `filesets download` -> `GET /files/v1/filesets/{filesetId}/files/{fileId}/download`
 
 See full docs in `docs/`.
+
+## Testing
+
+Run the full suite:
+
+```bash
+python3 -m pytest
+```
+
+Test design and coverage notes are documented in `docs/testing.md`.
