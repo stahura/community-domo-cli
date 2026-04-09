@@ -110,6 +110,40 @@ def test_code_engine_help_has_expected_commands():
     assert "update-version" in output
 
 
+def test_filesets_help_has_new_commands():
+    result = runner.invoke(app, ["filesets", "--help"])
+    assert result.exit_code == 0
+    output = result.stdout.lower()
+    assert "search" in output
+    assert "create" in output
+    assert "files-search" in output
+    assert "file-get-by-path" in output
+    assert "query" in output
+
+
+def test_filesets_upload_dry_run_with_file_path(tmp_path):
+    upload_file = tmp_path / "upload.txt"
+    upload_file.write_text("hello")
+    result = runner.invoke(
+        app,
+        [
+            "--dry-run",
+            "filesets",
+            "upload",
+            "fileset-123",
+            "--file-path",
+            str(upload_file),
+            "--directory-path",
+            "/",
+        ],
+    )
+    assert result.exit_code == 0
+    output = result.stdout.lower()
+    assert '"dry_run": true' in output
+    assert '"file_size_bytes": 5' in output
+    assert "/files/v1/filesets/fileset-123/files" in output
+
+
 def test_token_option_is_removed():
     result = runner.invoke(app, ["--token", "abc", "--help"])
     assert result.exit_code != 0

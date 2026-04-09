@@ -15,10 +15,11 @@ from community_domo_cli.state import AppState
 
 console = Console()
 app = typer.Typer(
+    invoke_without_command=True,
     help=(
         "Unofficial community CLI for Domo Product APIs.\n"
         "Not owned, supported, or endorsed by Domo."
-    )
+    ),
 )
 config_app = typer.Typer(help="Manage local CLI profiles.")
 app.add_typer(config_app, name="config")
@@ -67,6 +68,10 @@ def main(
             assume_yes=yes,
         )
         return
+
+    if ctx.invoked_subcommand is None:
+        console.print(ctx.get_help())
+        raise typer.Exit(0)
 
     try:
         resolved = resolve_config(profile, instance)
@@ -121,7 +126,8 @@ def run() -> None:
     except DomoApiError as err:
         details = {"error": str(err), "status_code": err.status_code, "payload": err.payload}
         emit(details, "json")
-        raise typer.Exit(1) from err
+        # Avoid Python printing exception context/traceback on stderr for API failures.
+        sys.exit(1)
 
 
 if __name__ == "__main__":

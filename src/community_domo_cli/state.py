@@ -11,3 +11,4 @@ class AppState:
     output_format: str
     dry_run: bool
     assume_yes: bool
+    config_error: str | None = None

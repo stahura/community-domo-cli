@@ -99,17 +99,22 @@ class DomoClient:
         *,
         params: dict[str, Any] | None = None,
         json_body: Any | None = None,
+        files: dict[str, tuple[str, bytes, str]] | None = None,
     ) -> Any:
         url = f"{self.base_url}{path if path.startswith('/') else '/' + path}"
         with httpx.Client(timeout=self.timeout_seconds) as client:
             headers = self._headers(client)
-            response = client.request(
-                method=method.upper(),
-                url=url,
-                headers=headers,
-                params=params,
-                json=json_body,
-            )
+            kwargs: dict[str, Any] = {
+                "method": method.upper(),
+                "url": url,
+                "headers": headers,
+                "params": params,
+            }
+            if files is not None:
+                kwargs["files"] = files
+            else:
+                kwargs["json"] = json_body
+            response = client.request(**kwargs)
             # SID can expire; refresh once on unauthorized in ryuu-session mode.
             if (
                 response.status_code == 401
@@ -118,14 +123,8 @@ class DomoClient:
                 and not self.developer_token
             ):
                 self._sid_cache = None
-                retry_headers = self._headers(client)
-                response = client.request(
-                    method=method.upper(),
-                    url=url,
-                    headers=retry_headers,
-                    params=params,
-                    json=json_body,
-                )
+                kwargs["headers"] = self._headers(client)
+                response = client.request(**kwargs)
         if response.status_code >= 400:
             self._raise_api_error(response)
         if not response.content:
@@ -137,7 +136,7 @@ class DomoClient:
 
     def download(self, path: str, output_path: Path, *, params: dict[str, Any] | None = None) -> Path:
         url = f"{self.base_url}{path if path.startswith('/') else '/' + path}"
-        with httpx.Client(timeout=self.timeout_seconds) as client:
+        with httpx.Client(timeout=self.timeout_seconds, follow_redirects=True) as client:
             response = client.get(url, headers=self._headers(client), params=params)
             if (
                 response.status_code == 401
