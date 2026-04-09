@@ -16,7 +16,6 @@ RYUU_LOGIN_DIR = Path.home() / ".config" / "configstore" / "ryuu"
 class Profile:
     name: str
     instance: str
-    developer_token: str
 
 
 @dataclass
@@ -52,8 +51,12 @@ def _read_ryuu_login(instance: str) -> dict[str, Any]:
         raise ValueError(
             f"Missing ryuu login for {host}. Expected {login_file}. Run `domo login -i {host}` first."
         )
-    data = json.loads(login_file.read_text())
-    return data
+    try:
+        return json.loads(login_file.read_text())
+    except json.JSONDecodeError as err:
+        raise ValueError(f"Invalid JSON in ryuu login file: {login_file}") from err
+    except OSError as err:
+        raise ValueError(f"Unable to read ryuu login file: {login_file}") from err
 
 
 def ensure_config_file() -> None:
@@ -64,10 +67,16 @@ def ensure_config_file() -> None:
 
 def load_config() -> dict[str, Any]:
     ensure_config_file()
-    raw = CONFIG_FILE.read_text().strip()
+    try:
+        raw = CONFIG_FILE.read_text().strip()
+    except OSError as err:
+        raise ValueError(f"Unable to read config file: {CONFIG_FILE}") from err
     if not raw:
         return {"default_profile": "default", "profiles": {}}
-    data = json.loads(raw)
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as err:
+        raise ValueError(f"Invalid JSON in config file: {CONFIG_FILE}") from err
     data.setdefault("default_profile", "default")
     data.setdefault("profiles", {})
     return data
@@ -81,21 +90,14 @@ def save_config(config: dict[str, Any]) -> None:
 def set_profile(
     name: str,
     instance: str,
-    developer_token: str | None = None,
     *,
-    auth_mode: str = "ryuu-session",
     make_default: bool = False,
 ) -> None:
-    if auth_mode not in {"token", "ryuu-session"}:
-        raise ValueError("auth_mode must be one of: token, ryuu-session")
-    if auth_mode == "token" and not (developer_token or "").strip():
-        raise ValueError("token auth mode requires a developer token")
     config = load_config()
     profiles = config.setdefault("profiles", {})
     profiles[name] = {
         "instance": _normalize_instance(instance),
-        "auth_mode": auth_mode,
-        "developer_token": (developer_token or "").strip(),
+        "auth_mode": "ryuu-session",
     }
     if make_default:
         config["default_profile"] = name
@@ -109,35 +111,22 @@ def list_profiles() -> dict[str, Any]:
 def resolve_config(
     profile: str | None,
     instance: str | None,
-    developer_token: str | None,
-    auth_mode: str | None = None,
 ) -> ResolvedConfig:
     cfg = load_config()
     resolved_profile = profile or cfg.get("default_profile") or "default"
     profile_data = cfg.get("profiles", {}).get(resolved_profile, {})
-    resolved_auth_mode = (auth_mode or profile_data.get("auth_mode") or "ryuu-session").strip()
+    stored_auth_mode = str(profile_data.get("auth_mode") or "ryuu-session").strip()
+    if stored_auth_mode and stored_auth_mode != "ryuu-session":
+        raise ValueError(
+            "Token auth mode is no longer supported. "
+            "Re-save this profile with `community-domo-cli config set-profile`."
+        )
 
     resolved_instance = _normalize_instance(instance or profile_data.get("instance", ""))
-    resolved_token = (developer_token or profile_data.get("developer_token", "")).strip()
 
     if not resolved_instance:
         raise ValueError(
             "Missing instance. Set --instance or run `community-domo-cli config set-profile`."
-        )
-    if resolved_auth_mode not in {"token", "ryuu-session"}:
-        raise ValueError("Invalid auth mode. Use token or ryuu-session.")
-
-    if resolved_auth_mode == "token":
-        if not resolved_token:
-            raise ValueError(
-                "Missing developer token. Set --token or run `community-domo-cli config set-profile`."
-            )
-        return ResolvedConfig(
-            profile=resolved_profile,
-            auth_mode=resolved_auth_mode,
-            instance=resolved_instance,
-            developer_token=resolved_token,
-            source="developer_token",
         )
 
     # ryuu-session mode
@@ -150,7 +139,7 @@ def resolve_config(
     if dev_token_mode:
         return ResolvedConfig(
             profile=resolved_profile,
-            auth_mode=resolved_auth_mode,
+            auth_mode="ryuu-session",
             instance=resolved_instance,
             developer_token=refresh_token,
             source="ryuu_dev_token",
@@ -158,7 +147,7 @@ def resolve_config(
 
     return ResolvedConfig(
         profile=resolved_profile,
-        auth_mode=resolved_auth_mode,
+        auth_mode="ryuu-session",
         instance=resolved_instance,
         refresh_token=refresh_token,
         source="ryuu_refresh_token",

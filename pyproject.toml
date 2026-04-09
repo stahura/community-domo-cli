@@ -29,7 +29,7 @@ Homepage = "https://github.com/community/community-domo-cli"
 Documentation = "https://github.com/community/community-domo-cli"
 
 [project.scripts]
-community-domo-cli = "community_domo_cli.cli:app"
+community-domo-cli = "community_domo_cli.cli:run"
 
 [tool.setuptools]
 package-dir = { "" = "src" }

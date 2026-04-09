@@ -16,16 +16,16 @@ def _response(status_code: int, json_payload: dict | None = None) -> httpx.Respo
 
 
 def test_request_returns_json():
-    client = DomoClient(instance="https://acme.domo.com", auth_mode="token", developer_token="token")
+    client = DomoClient(instance="https://acme.domo.com", auth_mode="ryuu-session", developer_token="token")
     with patch("httpx.Client.request", return_value=_response(200, {"ok": True})) as mocked:
         result = client.request("GET", "/test")
         assert result["ok"] is True
-        args, kwargs = mocked.call_args
+        _, kwargs = mocked.call_args
         assert kwargs["headers"]["X-DOMO-Developer-Token"] == "token"
 
 
 def test_request_raises_api_error_on_failure():
-    client = DomoClient(instance="https://acme.domo.com", auth_mode="token", developer_token="token")
+    client = DomoClient(instance="https://acme.domo.com", auth_mode="ryuu-session", developer_token="token")
     with patch("httpx.Client.request", return_value=_response(404, {"message": "missing"})):
         with pytest.raises(DomoApiError) as exc:
             client.request("GET", "/missing")
@@ -67,3 +67,17 @@ def test_ryuu_session_devtoken_uses_developer_header():
         client.request("GET", "/test")
         _, kwargs = mocked.call_args
         assert kwargs["headers"]["X-DOMO-Developer-Token"] == "dev-token-from-ryuu"
+
+
+def test_request_with_files_uses_multipart_not_json():
+    client = DomoClient(instance="https://acme.domo.com", auth_mode="ryuu-session", developer_token="token")
+    with patch("httpx.Client.request", return_value=_response(200, {"ok": True})) as mocked:
+        client.request(
+            "POST",
+            "/upload",
+            files={"file": ("a.txt", b"abc", "text/plain")},
+        )
+        _, kwargs = mocked.call_args
+        assert "files" in kwargs
+        assert kwargs["files"]["file"][0] == "a.txt"
+        assert "json" not in kwargs
