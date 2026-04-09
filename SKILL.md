@@ -66,6 +66,7 @@ community-domo-cli datasets list
 
 - `appdb collections`
 - `appdb collection-get <collection_id>`
+- `appdb collection-create --body/--body-file` (creates datastore + collection)
 - `appdb document-create <collection_id> --body/--body-file`
 
 ### code-engine

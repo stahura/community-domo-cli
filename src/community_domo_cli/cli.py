@@ -6,7 +6,7 @@ import typer
 from rich.console import Console
 
 from community_domo_cli import __version__
-from community_domo_cli.commands import appdb, code_engine, datasets, filesets, workflows
+from community_domo_cli.commands import appdb, beast_modes, cards, code_engine, datasets, filesets, workflows, variables
 from community_domo_cli.config import CONFIG_FILE, list_profiles, resolve_config, set_profile
 from community_domo_cli.http import DomoApiError, DomoClient
 from community_domo_cli.output import emit
@@ -24,7 +24,10 @@ app = typer.Typer(
 config_app = typer.Typer(help="Manage local CLI profiles.")
 app.add_typer(config_app, name="config")
 
+app.add_typer(beast_modes.app, name="beast-modes")
+app.add_typer(cards.app, name="cards")
 app.add_typer(datasets.app, name="datasets")
+app.add_typer(variables.app, name="variables")
 app.add_typer(appdb.app, name="appdb")
 app.add_typer(filesets.app, name="filesets")
 app.add_typer(code_engine.app, name="code-engine")
