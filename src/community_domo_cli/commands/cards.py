@@ -93,6 +93,16 @@ def get_definition(
     )
 
 
+@app.command("datasources")
+def get_datasources(
+    ctx: typer.Context,
+    card_id: str = typer.Argument(...),
+) -> None:
+    """Get the datasets that power a card (card→dataset lineage)."""
+    state: AppState = ctx.obj
+    execute_request(state, "GET", "/content/v1/cards", params={"urns": card_id, "parts": "datasources"})
+
+
 @app.command("share")
 def share_card(
     ctx: typer.Context,

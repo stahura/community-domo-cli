@@ -4,7 +4,24 @@ import typer
 from rich.console import Console
 
 from community_domo_cli import __version__
-from community_domo_cli.commands import appdb, beast_modes, cards, code_engine, datasets, filesets, workflows, variables
+from community_domo_cli.commands import (
+    app_studio,
+    appdb,
+    audit,
+    beast_modes,
+    cards,
+    code_engine,
+    credits,
+    dataflows,
+    datasets,
+    filesets,
+    pages,
+    pdp,
+    streams,
+    users,
+    variables,
+    workflows,
+)
 from community_domo_cli.config import CONFIG_FILE, list_profiles, resolve_config, set_profile
 from community_domo_cli.http import DomoApiError, DomoClient
 from community_domo_cli.output import emit
@@ -21,13 +38,21 @@ app = typer.Typer(
 config_app = typer.Typer(help="Manage local CLI profiles.")
 app.add_typer(config_app, name="config")
 
+app.add_typer(app_studio.app, name="app-studio")
+app.add_typer(appdb.app, name="appdb")
+app.add_typer(audit.app, name="audit")
 app.add_typer(beast_modes.app, name="beast-modes")
 app.add_typer(cards.app, name="cards")
-app.add_typer(datasets.app, name="datasets")
-app.add_typer(variables.app, name="variables")
-app.add_typer(appdb.app, name="appdb")
-app.add_typer(filesets.app, name="filesets")
 app.add_typer(code_engine.app, name="code-engine")
+app.add_typer(credits.app, name="credits")
+app.add_typer(dataflows.app, name="dataflows")
+app.add_typer(datasets.app, name="datasets")
+app.add_typer(filesets.app, name="filesets")
+app.add_typer(pages.app, name="pages")
+app.add_typer(pdp.app, name="pdp")
+app.add_typer(streams.app, name="streams")
+app.add_typer(users.app, name="users")
+app.add_typer(variables.app, name="variables")
 app.add_typer(workflows.app, name="workflows")
 
 
