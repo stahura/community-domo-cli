@@ -29,6 +29,13 @@ def get_dataflow(ctx: typer.Context, dataflow_id: str = typer.Argument(...)) -> 
     execute_request(state, "GET", f"/dataprocessing/v2/dataflows/{dataflow_id}")
 
 
+@app.command("get-definition")
+def get_dataflow_definition(ctx: typer.Context, dataflow_id: str = typer.Argument(...)) -> None:
+    """Fetch full dataflow definition including actions[] — use this before update."""
+    state: AppState = ctx.obj
+    execute_request(state, "GET", f"/dataprocessing/v1/dataflows/{dataflow_id}")
+
+
 @app.command("run")
 def run_dataflow(
     ctx: typer.Context,
