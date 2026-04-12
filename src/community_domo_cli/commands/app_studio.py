@@ -5,7 +5,8 @@ from pathlib import Path
 import typer
 
 from community_domo_cli.state import AppState
-from community_domo_cli.utils import execute_request, load_json_body
+from community_domo_cli.output import emit
+from community_domo_cli.utils import confirm_mutation, execute_request, load_json_body, require_runtime_config
 
 
 app = typer.Typer(help="App Studio endpoints (no delete commands).")
@@ -89,16 +90,11 @@ def update_app(
         state,
         "PUT",
         f"/content/v1/dataapps/{app_id}",
+        params={"includeHiddenViews": "true"},
         json_body=json_body,
         mutating=True,
         description=f"Update App Studio app {app_id}",
     )
-
-
-@app.command("views")
-def list_views(ctx: typer.Context, app_id: str = typer.Argument(...)) -> None:
-    state: AppState = ctx.obj
-    execute_request(state, "GET", f"/content/v1/dataapps/{app_id}/views")
 
 
 @app.command("view-update")
@@ -130,7 +126,8 @@ def get_layout(
     view_id: str = typer.Argument(...),
 ) -> None:
     state: AppState = ctx.obj
-    execute_request(state, "GET", f"/content/v1/dataapps/{app_id}/views/{view_id}/layout")
+    # app_id is accepted for CLI consistency but the v4 endpoint uses view_id as pageId
+    execute_request(state, "GET", f"/content/v4/pages/{view_id}/layouts")
 
 
 @app.command("layout-set")
@@ -145,14 +142,31 @@ def set_layout(
     json_body = load_json_body(body, body_file)
     if json_body is None:
         raise typer.BadParameter("layout-set requires --body or --body-file")
-    execute_request(
-        state,
-        "PUT",
-        f"/content/v1/dataapps/{app_id}/views/{view_id}/layout",
-        json_body=json_body,
-        mutating=True,
-        description=f"Set layout for view {view_id} in app {app_id}",
-    )
+    layout_id = json_body.get("layoutId") if isinstance(json_body, dict) else None
+    if not layout_id:
+        raise typer.BadParameter("Body must include layoutId. Run layout-get first to obtain the full layout object.")
+    if state.dry_run:
+        emit(
+            {
+                "dry_run": True,
+                "steps": [
+                    {"method": "PUT", "path": f"/content/v4/pages/layouts/{layout_id}/writelock", "json_body": {}},
+                    {"method": "PUT", "path": f"/content/v4/pages/layouts/{layout_id}", "json_body": json_body},
+                    {"method": "DELETE", "path": f"/content/v4/pages/layouts/{layout_id}/writelock"},
+                ],
+                "description": f"Set layout {layout_id} (view {view_id} in app {app_id})",
+            },
+            state.output_format,
+        )
+        return
+    require_runtime_config(state)
+    confirm_mutation(state, f"Set layout {layout_id} (view {view_id} in app {app_id})")
+    state.client.request("PUT", f"/content/v4/pages/layouts/{layout_id}/writelock", json_body={})
+    try:
+        result = state.client.request("PUT", f"/content/v4/pages/layouts/{layout_id}", json_body=json_body)
+    finally:
+        state.client.request("DELETE", f"/content/v4/pages/layouts/{layout_id}/writelock")
+    emit(result, state.output_format)
 
 
 @app.command("duplicate")
