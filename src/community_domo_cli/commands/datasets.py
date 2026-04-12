@@ -41,6 +41,23 @@ def get_schema(
     execute_request(state, "GET", f"/query/v1/datasources/{dataset_id}/schema/indexed", params=params)
 
 
+@app.command("get")
+def get_dataset(ctx: typer.Context, dataset_id: str = typer.Argument(...)) -> None:
+    state: AppState = ctx.obj
+    execute_request(state, "GET", f"/data/v3/datasources/{dataset_id}")
+
+
+@app.command("executions")
+def list_executions(
+    ctx: typer.Context,
+    dataset_id: str = typer.Argument(...),
+    limit: int = typer.Option(5, min=1, max=100),
+) -> None:
+    state: AppState = ctx.obj
+    params = {"limit": limit}
+    execute_request(state, "GET", f"/data/v3/datasources/{dataset_id}/executions", params=params)
+
+
 @app.command("sql")
 def query_with_sql(
     ctx: typer.Context,

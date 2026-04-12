@@ -100,8 +100,13 @@ class DomoClient:
         params: dict[str, Any] | None = None,
         json_body: Any | None = None,
         files: dict[str, tuple[str, bytes, str]] | None = None,
+        root_path: bool = False,
     ) -> Any:
-        url = f"{self.base_url}{path if path.startswith('/') else '/' + path}"
+        if root_path:
+            base = self.instance.rstrip("/")
+            url = f"{base}{path if path.startswith('/') else '/' + path}"
+        else:
+            url = f"{self.base_url}{path if path.startswith('/') else '/' + path}"
         with httpx.Client(timeout=self.timeout_seconds) as client:
             headers = self._headers(client)
             kwargs: dict[str, Any] = {

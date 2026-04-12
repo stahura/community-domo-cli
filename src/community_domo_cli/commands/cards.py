@@ -42,15 +42,18 @@ def create_card(
     ctx: typer.Context,
     body: str | None = typer.Option(None),
     body_file: Path | None = typer.Option(None, exists=True, dir_okay=False, readable=True),
+    page_id: str | None = typer.Option(None, help="Page ID to associate the card with."),
 ) -> None:
     state: AppState = ctx.obj
     json_body = load_json_body(body, body_file)
     if json_body is None:
         raise typer.BadParameter("create requires --body or --body-file")
+    params = {"pageId": page_id} if page_id else None
     execute_request(
         state,
         "PUT",
         "/content/v3/cards/kpi",
+        params=params,
         json_body=json_body,
         mutating=True,
         description="Create card",
@@ -63,15 +66,18 @@ def update_card(
     card_id: str = typer.Argument(...),
     body: str | None = typer.Option(None),
     body_file: Path | None = typer.Option(None, exists=True, dir_okay=False, readable=True),
+    page_id: str | None = typer.Option(None, help="Page ID to associate the card with."),
 ) -> None:
     state: AppState = ctx.obj
     json_body = load_json_body(body, body_file)
     if json_body is None:
         raise typer.BadParameter("update requires --body or --body-file")
+    params = {"pageId": page_id} if page_id else None
     execute_request(
         state,
         "PUT",
         f"/content/v3/cards/kpi/{card_id}",
+        params=params,
         json_body=json_body,
         mutating=True,
         description=f"Update card {card_id}",
