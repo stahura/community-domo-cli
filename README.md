@@ -18,10 +18,6 @@ Special credit to Bryce Cindrich for assembling and sharing the Domo Product API
 
 This project is not owned, endorsed, or supported by Domo.
 
-## Why this exists
-
-`community-domo-cli` is currently locked to a small endpoint surface so agents have predictable behavior.
-
 ## Safety policy
 
 Destructive endpoints are intentionally excluded:
@@ -41,130 +37,126 @@ PyPI install is not ready yet.
 pipx install "git+https://github.com/stahura/community-domo-cli.git"
 ```
 
-Run with:
-
-```bash
-community-domo-cli --help
-```
-
 ### Option B (contributors/testing changes): local source
 
 ```bash
 git clone https://github.com/stahura/community-domo-cli.git
 cd community-domo-cli
-python3 -m pip install -e .
+uv run community-domo-cli --help
 ```
 
-Run with:
+## Getting started
 
-```bash
-# recommended in editable mode
-community-domo-cli --help
-
-# alternate module form (contributors only)
-python3 -m community_domo_cli --help
-```
-
-## Auth setup
-
-`ryuu-session` is the only supported auth mode.
-
-### Ryuu session mode (`ryuu-session`)
-
-Install Domo CLI (`ryuu`) first:
+### 1. Install the Domo CLI (`ryuu`) and authenticate
 
 ```bash
 npm install -g ryuu
+domo login -i yourcompany.domo.com
 ```
 
-Authenticate with Domo CLI first:
+### 2. Run any command
 
 ```bash
-domo login -i modocorp.domo.com
+community-domo-cli datasets list --limit 5
 ```
 
-Then run:
+If no instance is configured, the CLI will prompt you to pick one interactively:
+
+```
+Which Domo instance are you working with?
+(Example: if your URL is example.domo.com, just enter 'example')
+
+Instance: yourcompany
+
+> Using yourcompany.domo.com (saved as default profile)
+  Make sure you've authenticated: domo login -i yourcompany.domo.com
+```
+
+Your choice is saved as the default profile. Subsequent commands just work without extra flags.
+
+### Alternative: set instance via environment variable
+
+Useful for agents, scripts, and CI:
 
 ```bash
-community-domo-cli --instance modocorp datasets list
+export DOMO_INSTANCE=yourcompany
+community-domo-cli datasets list --limit 5
 ```
 
-Or save profile (recommended for non-technical users):
+### Alternative: set instance via flag
 
-- A "profile" saves your default settings locally so you do not keep typing `--instance`.
-- Think of it as "remember my setup on this machine."
-- It is stored at `~/.community-domo-cli/config.json`.
+The `--instance` flag must come **before** the command:
 
 ```bash
-python3 -m community_domo_cli config set-profile \
-  --name ryuu \
-  --instance modocorp \
-  --make-default
+community-domo-cli --instance yourcompany datasets list --limit 5
 ```
-
-After saving a default profile, commands are shorter:
-
-```bash
-community-domo-cli datasets list
-community-domo-cli datasets schema DATASET_ID
-```
-
-If you do not want saved settings, skip profile setup and keep using `--instance` on each command.
 
 ## Examples
 
 List datasets:
 
 ```bash
-community-domo-cli --instance modocorp datasets list --limit 25 --offset 0
+community-domo-cli datasets list --limit 25
+```
+
+Get a single dataset (connector health, status, metadata):
+
+```bash
+community-domo-cli datasets get DATASET_ID
+```
+
+Get dataset execution history:
+
+```bash
+community-domo-cli datasets executions DATASET_ID --limit 5
 ```
 
 Get dataset schema:
 
 ```bash
-community-domo-cli --instance modocorp datasets schema DATASET_ID
+community-domo-cli datasets schema DATASET_ID
 ```
 
 Query dataset with SQL:
 
 ```bash
-community-domo-cli --instance modocorp datasets sql DATASET_ID --body '{"sql":"SELECT * FROM main LIMIT 1"}'
+community-domo-cli datasets sql DATASET_ID --body '{"sql":"SELECT * FROM main LIMIT 1"}'
 ```
 
-List AppDB collections:
+List dataflows:
 
 ```bash
-community-domo-cli --instance modocorp appdb collections
+community-domo-cli dataflows list --limit 10
 ```
 
-Create AppDB collection (creates datastore + collection):
+Run a dataflow:
 
 ```bash
-community-domo-cli --instance modocorp appdb collection-create --body '{"datastoreName":"My AppDB","collection":{"name":"Tasks","schema":{"columns":[{"name":"title","type":"STRING"}]},"syncEnabled":true}}'
+community-domo-cli dataflows run DATAFLOW_ID --yes
 ```
 
-Get Code Engine package:
+List App Studio apps:
 
 ```bash
-community-domo-cli --instance modocorp code-engine get-package PACKAGE_ID
+community-domo-cli app-studio list
 ```
 
-Get workflow:
+Create a card on a page:
 
 ```bash
-community-domo-cli --instance modocorp workflows get WORKFLOW_ID
+community-domo-cli cards create --page-id PAGE_ID --body-file card.json --yes
 ```
 
-Download fileset file:
+Upload a file (e.g. icon PNG):
 
 ```bash
-community-domo-cli --instance modocorp filesets download FILESET_ID FILE_ID --output ./download.bin
+community-domo-cli files upload --file-path icon.png --yes
 ```
 
-Dry-run mutating request:
+Dry-run any mutating request:
 
 ```bash
-community-domo-cli --instance modocorp --dry-run appdb document-create COLLECTION_ID --body '{"content":{"k":"v"}}'
+community-domo-cli --dry-run appdb document-create COLLECTION_ID --body '{"content":{"k":"v"}}'
 ```
 
 ## Output formats
@@ -175,8 +167,55 @@ Global option: `--output json|table|yaml`
 
 ### `datasets`
 - `datasets list` -> `GET /data/v3/datasources`
+- `datasets get` -> `GET /data/v3/datasources/{id}`
+- `datasets executions` -> `GET /data/v3/datasources/{id}/executions`
 - `datasets schema` -> `GET /query/v1/datasources/{id}/schema/indexed`
 - `datasets sql` -> `POST /query/v1/execute/{id}`
+
+### `dataflows`
+- `dataflows list` -> `GET /dataprocessing/v2/dataflows`
+- `dataflows get` -> `GET /dataprocessing/v2/dataflows/{id}`
+- `dataflows create` -> `POST /dataprocessing/v1/dataflows`
+- `dataflows update` -> `PUT /dataprocessing/v1/dataflows/{id}`
+- `dataflows run` -> `POST /dataprocessing/v1/dataflows/{id}/executions`
+- `dataflows executions` -> `GET /dataprocessing/v1/dataflows/{id}/executions`
+- `dataflows execution-get` -> `GET /dataprocessing/v1/dataflows/{id}/executions/{execId}`
+
+### `app-studio`
+- `app-studio list` -> `GET /content/v1/dataapps`
+- `app-studio get` -> `GET /content/v1/dataapps/{id}`
+- `app-studio access` -> `GET /content/v1/dataapps/{id}/access`
+- `app-studio create` -> `POST /content/v1/dataapps`
+- `app-studio update` -> `PUT /content/v1/dataapps/{id}`
+- `app-studio views` -> `GET /content/v1/dataapps/{id}/views`
+- `app-studio create-view` -> `POST /content/v1/dataapps/{id}/views`
+- `app-studio view-update` -> `PUT /content/v1/dataapps/{id}/views/{viewId}`
+- `app-studio layout-get` -> `GET /content/v1/dataapps/{id}/views/{viewId}/layout`
+- `app-studio layout-set` -> `PUT /content/v1/dataapps/{id}/views/{viewId}/layout`
+- `app-studio duplicate` -> `PUT /content/v1/dataapps/{id}/duplicate`
+
+### `cards`
+- `cards list` -> `POST /search/v1/query`
+- `cards get` -> `GET /content/v1/cards?urns={id}`
+- `cards access` -> `GET /content/v1/share/accesslist/badge/{id}`
+- `cards create` -> `PUT /content/v3/cards/kpi` (optional `--page-id`)
+- `cards update` -> `PUT /content/v3/cards/kpi/{id}` (optional `--page-id`)
+- `cards share` -> `POST /content/v1/share`
+
+### `pages`
+- `pages list` -> `POST /content/v1/pages/adminsummary`
+- `pages get` -> `GET /content/v1/pages/{id}`
+- `pages access` -> `GET /content/v1/share/accesslist/page/{id}`
+- `pages create` -> `POST /content/v1/pages`
+- `pages update` -> `PUT /content/v1/pages/{id}`
+- `pages share` -> `POST /content/v1/share`
+
+### `users`
+- `users list` -> `GET /identity/v1/users/`
+- `users get` -> `GET /identity/v1/users/{id}`
+- `users search` -> `POST /identity/v1/users/search`
+- `users create` -> `POST /content/v3/users`
+- `users update` -> `PATCH /identity/v1/users/{id}`
 
 ### `appdb`
 - `appdb collections` -> `GET /datastores/v1/collections`
@@ -193,19 +232,39 @@ Global option: `--output json|table|yaml`
 - `workflows get` -> `GET /workflow/v1/models/{id}?parts=users`
 
 ### `filesets`
+- `filesets search` -> `POST /files/v1/filesets/search`
 - `filesets get` -> `GET /files/v1/filesets/{id}`
+- `filesets create` -> `POST /files/v1/filesets`
 - `filesets file-get` -> `GET /files/v1/filesets/{filesetId}/files/{fileId}`
-- `filesets upload` -> `POST /files/v1/filesets/{id}/files`
+- `filesets file-get-by-path` -> `GET /files/v1/filesets/{filesetId}/path`
+- `filesets files-search` -> `POST /files/v1/filesets/{filesetId}/files/search`
 - `filesets download` -> `GET /files/v1/filesets/{filesetId}/files/{fileId}/download`
+- `filesets upload` -> `POST /files/v1/filesets/{id}/files`
+- `filesets query` -> `POST /files/v1/filesets/{id}/query`
 
-See full docs in `docs/`.
+### `files`
+- `files upload` -> `POST /data/v1/data-files`
+
+### `domoapps`
+- `domoapps context-create` -> `POST /domoapps/apps/v2/contexts` (root path, not /api)
+- `domoapps card-create` -> `POST /domoapps/apps/v2?fullpage=false&pageId={id}` (root path, not /api)
+
+### `pdp`
+- `pdp status` -> `GET /query/v2/data-control/{datasetId}`
+- `pdp row-list` -> `GET /query/v1/data-control/{datasetId}/filter-groups`
+- `pdp row-create` -> `POST /query/v1/data-control/{datasetId}/filter-groups`
+- `pdp row-update` -> `PUT /query/v1/data-control/{datasetId}/filter-groups/{policyId}`
+- `pdp column-list` -> `GET /query/v2/data-control/{datasetId}/policy-group`
+- `pdp column-create` -> `POST /query/v2/data-control/{datasetId}/policy-group`
+- `pdp column-update` -> `PUT /query/v2/data-control/{datasetId}/policy-group/{policyId}`
+- `pdp enable` -> `PUT /query/v1/data-control/{datasetId}`
 
 ## Testing
 
 Run the full suite:
 
 ```bash
-python3 -m pytest
+uv run pytest tests/ -v
 ```
 
 Test design and coverage notes are documented in `docs/testing.md`.

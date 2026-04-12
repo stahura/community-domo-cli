@@ -81,3 +81,19 @@ def test_request_with_files_uses_multipart_not_json():
         assert "files" in kwargs
         assert kwargs["files"]["file"][0] == "a.txt"
         assert "json" not in kwargs
+
+
+def test_request_root_path_bypasses_api_prefix():
+    client = DomoClient(instance="https://acme.domo.com", auth_mode="ryuu-session", developer_token="token")
+    with patch("httpx.Client.request", return_value=_response(200, {"ok": True})) as mocked:
+        client.request("POST", "/domoapps/apps/v2/contexts", root_path=True)
+        _, kwargs = mocked.call_args
+        assert kwargs["url"] == "https://acme.domo.com/domoapps/apps/v2/contexts"
+
+
+def test_request_without_root_path_uses_api_prefix():
+    client = DomoClient(instance="https://acme.domo.com", auth_mode="ryuu-session", developer_token="token")
+    with patch("httpx.Client.request", return_value=_response(200, {"ok": True})) as mocked:
+        client.request("GET", "/data/v3/datasources")
+        _, kwargs = mocked.call_args
+        assert kwargs["url"] == "https://acme.domo.com/api/data/v3/datasources"

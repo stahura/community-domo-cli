@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -108,6 +109,25 @@ def list_profiles() -> dict[str, Any]:
     return load_config().get("profiles", {})
 
 
+def get_recent_instances() -> list[str]:
+    config = load_config()
+    return config.get("recent_instances", [])
+
+
+def add_recent_instance(instance: str) -> None:
+    normalized = _normalize_instance(instance)
+    hostname = _instance_hostname(normalized)
+    config = load_config()
+    recent = config.get("recent_instances", [])
+    # Move to front if already present, otherwise prepend
+    if hostname in recent:
+        recent.remove(hostname)
+    recent.insert(0, hostname)
+    # Keep at most 20 entries
+    config["recent_instances"] = recent[:20]
+    save_config(config)
+
+
 def resolve_config(
     profile: str | None,
     instance: str | None,
@@ -122,11 +142,15 @@ def resolve_config(
             "Re-save this profile with `community-domo-cli config set-profile`."
         )
 
-    resolved_instance = _normalize_instance(instance or profile_data.get("instance", ""))
+    env_instance = os.environ.get("DOMO_INSTANCE", "").strip()
+    resolved_instance = _normalize_instance(instance or env_instance or profile_data.get("instance", ""))
 
     if not resolved_instance:
         raise ValueError(
-            "Missing instance. Set --instance or run `community-domo-cli config set-profile`."
+            "Missing instance. Fix with any of:\n"
+            "  1. Run the CLI without arguments to pick an instance interactively\n"
+            "  2. Set DOMO_INSTANCE env var:  export DOMO_INSTANCE=yourcompany\n"
+            "  3. Pass --instance flag (before the command):  community-domo-cli --instance yourcompany datasets list\n"
         )
 
     # ryuu-session mode

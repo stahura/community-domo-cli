@@ -54,6 +54,7 @@ def execute_request(
     files: dict[str, tuple[str, bytes, str]] | None = None,
     mutating: bool = False,
     description: str | None = None,
+    root_path: bool = False,
 ) -> None:
     if state.dry_run:
         dry_files = (
@@ -71,6 +72,7 @@ def execute_request(
                 "files": dry_files,
                 "mutating": mutating,
                 "description": description,
+                "root_path": root_path,
             },
             state.output_format,
         )
@@ -78,5 +80,5 @@ def execute_request(
     require_runtime_config(state)
     if mutating:
         confirm_mutation(state, description or f"{method.upper()} {path}")
-    result = state.client.request(method, path, params=params, json_body=json_body, files=files)
+    result = state.client.request(method, path, params=params, json_body=json_body, files=files, root_path=root_path)
     emit(result, state.output_format)
