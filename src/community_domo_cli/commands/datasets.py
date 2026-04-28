@@ -58,6 +58,35 @@ def list_executions(
     execute_request(state, "GET", f"/data/v3/datasources/{dataset_id}/executions", params=params)
 
 
+@app.command("search")
+def search_datasets(
+    ctx: typer.Context,
+    name: str = typer.Option(..., help="Wildcard name filter, e.g. 'Sales' matches any dataset containing 'Sales'"),
+    count: int = typer.Option(100, min=1, max=500),
+    offset: int = typer.Option(0, min=0),
+) -> None:
+    state: AppState = ctx.obj
+    body = {
+        "entities": ["DATASET"],
+        "filters": [
+            {
+                "field": "name_sort",
+                "filterType": "wildcard",
+                "query": f"*{name}*",
+            }
+        ],
+        "combineResults": True,
+        "query": "*",
+        "count": count,
+        "offset": offset,
+        "sort": {
+            "isRelevance": False,
+            "fieldSorts": [{"field": "create_date", "sortOrder": "DESC"}],
+        },
+    }
+    execute_request(state, "POST", "/data/ui/v3/datasources/search", json_body=body)
+
+
 @app.command("sql")
 def query_with_sql(
     ctx: typer.Context,

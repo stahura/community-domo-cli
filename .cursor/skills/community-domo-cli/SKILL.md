@@ -83,13 +83,41 @@ community-domo-cli --auth-mode token --instance modocorp --token YOUR_TOKEN data
 
 ### code-engine
 
+- `code-engine list-packages`
 - `code-engine get-package <package_id>`
+- `code-engine get-function-signature <package_id> <function_name>`
 - `code-engine create-package --body/--body-file`
 - `code-engine update-version <package_id> <version> --body/--body-file`
 
+### queues
+
+- `queues list`
+- `queues create --body/--body-file`
+
+### users
+
+- `users list [--limit --offset]`
+- `users get <user_id>`
+- `users search --query <text>`
+- `users list-groups`
+- `users create --body/--body-file`
+- `users update <user_id> --body/--body-file`
+
 ### workflows
 
+- `workflows list [--limit --offset]`
 - `workflows get <workflow_id>`
+- `workflows create --name "..." [--description "..."]`
+- `workflows update-definition <workflow_id> <version> --body/--body-file` (version: integer or semver, auto-converts)
+- `workflows get-definition <workflow_id> <version>` (fetch stored definition for debugging or reference)
+- `workflows validate --body/--body-file`
+- `workflows validate-dataset-query <workflow_id> <version> --dataset <ds_id> --query "..."`
+- `workflows create-form <workflow_id> <version> --body/--body-file`
+- `workflows get-form <form_id>`
+- `workflows list-instances <workflow_id> [--limit --offset]`
+- `workflows instance-get <workflow_id> <instance_id>`
+- `workflows list-triggers [--workflow-id <workflow_id>]`
+- `workflows create-trigger --body/--body-file`
 
 ### filesets
 

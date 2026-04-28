@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +56,7 @@ def execute_request(
     mutating: bool = False,
     description: str | None = None,
     root_path: bool = False,
+    transform: Callable[[Any], Any] | None = None,
 ) -> None:
     if state.dry_run:
         dry_files = (
@@ -81,4 +83,6 @@ def execute_request(
     if mutating:
         confirm_mutation(state, description or f"{method.upper()} {path}")
     result = state.client.request(method, path, params=params, json_body=json_body, files=files, root_path=root_path)
+    if transform is not None:
+        result = transform(result)
     emit(result, state.output_format)

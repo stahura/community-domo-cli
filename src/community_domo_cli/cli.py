@@ -19,6 +19,7 @@ from community_domo_cli.commands import (
     filesets,
     pages,
     pdp,
+    queues,
     users,
     variables,
     workflows,
@@ -84,6 +85,7 @@ app.add_typer(appdb.app, name="appdb")
 app.add_typer(filesets.app, name="filesets")
 app.add_typer(code_engine.app, name="code-engine")
 app.add_typer(workflows.app, name="workflows")
+app.add_typer(queues.app, name="queues")
 app.add_typer(dataflows.app, name="dataflows")
 app.add_typer(app_studio.app, name="app-studio")
 app.add_typer(cards.app, name="cards")

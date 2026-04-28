@@ -75,6 +75,25 @@ def create_user(
     )
 
 
+@app.command("list-groups")
+def list_groups(
+    ctx: typer.Context,
+    limit: int = typer.Option(100, min=1, max=500),
+    offset: int = typer.Option(0, min=0),
+    include_full_membership: bool = typer.Option(False, help="Include full member list."),
+) -> None:
+    """List Domo groups (useful for resolving group IDs in workflow task assignments)."""
+    state: AppState = ctx.obj
+    params = {
+        "ascending": "true",
+        "sort": "name",
+        "limit": limit,
+        "offset": offset,
+        "includeFullMembership": str(include_full_membership).lower(),
+    }
+    execute_request(state, "GET", "/content/v2/groups/grouplist", params=params)
+
+
 @app.command("update")
 def update_user(
     ctx: typer.Context,
